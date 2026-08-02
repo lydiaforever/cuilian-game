@@ -13,10 +13,14 @@
     }
 
     * { box-sizing: border-box; }
+    html { width: 100%; min-height: 100%; }
+    img { max-width: 100%; height: auto; }
+    button { min-width: 44px; min-height: 44px; touch-action: manipulation; }
 
     body {
-      min-width: 320px;
-      min-height: 100vh;
+      width: 100%;
+      min-width: 0;
+      min-height: 100svh;
       margin: 0;
       display: grid;
       place-items: center;
@@ -28,9 +32,10 @@
 
     .game-shell {
       position: relative;
-      width: min(100vw, 1280px);
-      height: min(100vh, 760px);
-      min-height: 560px;
+      width: 100%;
+      max-width: 100%;
+      height: 100svh;
+      min-height: 100svh;
       overflow: hidden;
       background:
         radial-gradient(circle at 70% 19%, rgba(255, 239, 186, .22), transparent 24%),
@@ -118,8 +123,8 @@
     .hint { position: absolute; right: 28px; bottom: 24px; z-index: 2; margin: 0; color: #d7c8ae; font-size: 13px; opacity: .75; }
 
     .modal[hidden] { display: none; }
-    .modal { position: absolute; z-index: 5; inset: 0; display: grid; place-items: center; padding: 24px; background: rgba(10, 9, 8, .63); }
-    .dialog { width: min(420px, 100%); padding: 30px; text-align: center; background: var(--paper); box-shadow: 0 15px 45px #000; }
+    .modal { position: absolute; z-index: 5; inset: 0; display: grid; place-items: center; padding: 12px; overflow-y: auto; background: rgba(10, 9, 8, .63); }
+    .dialog { width: 100%; max-width: 100%; max-height: calc(100svh - 24px); padding: clamp(18px, 5vw, 30px); overflow-y: auto; text-align: center; background: var(--paper); box-shadow: 0 15px 45px #000; }
     .dialog h2 { margin: 0 0 12px; color: var(--wine); font-size: 22px; }
     .dialog p { line-height: 1.7; }
     .dialog button { padding: 9px 27px; border: 0; cursor: pointer; color: #fff9e9; background: var(--wine); font: inherit; }
@@ -128,10 +133,10 @@
     .photo-date { position: absolute; right: 13px; bottom: 10px; margin: 0; padding: 2px 5px; color: #4d392b; background: rgba(242, 232, 213, .72); font-size: 14px; letter-spacing: .08em; }
     .password-form { display: grid; gap: 14px; }
     .password-form input { width: 100%; padding: 11px 12px; border: 1px solid #8c7b65; color: var(--ink); background: #fffaf0; font: inherit; letter-spacing: .18em; text-align: center; }
-    .computer-desktop { position: relative; width: min(940px, 100%); height: min(72vh, 570px); padding: 0; overflow: hidden; background: #232523 url("images/computer.jpg") center / cover no-repeat; }
+    .computer-desktop { position: relative; width: 100%; max-width: 100%; height: 72svh; max-height: calc(100svh - 24px); padding: 0; overflow: hidden; background: #232523 url("images/computer.jpg") center / cover no-repeat; }
     .folder-hotspot { position: absolute; inset: 0 auto 0 0; width: 50%; padding: 0 !important; border: 0; background: transparent !important; color: transparent !important; }
     .folder-hotspot:focus-visible { outline: 3px solid #f7d67b; outline-offset: -6px; }
-    .chat-image { display: block; width: 100%; max-height: min(65vh, 580px); object-fit: contain; background: #eee7d9; }
+    .chat-image { display: block; width: 100%; max-width: 100%; max-height: 65svh; object-fit: contain; background: #eee7d9; }
     .phone-lock-card { max-height: 84vh; padding: 0; overflow-y: auto; background: #171919; }
     .phone-lock-image { display: block; width: min(100%, 330px); max-height: 42vh; margin: 0 auto; object-fit: cover; }
     .phone-story { margin: 0; padding: 16px 18px; color: #171513; text-align: left; background: #fff; font-size: 16px; line-height: 1.75 !important; }
@@ -141,20 +146,26 @@
     .phone-lock-card .password-form input { background: rgba(255, 255, 255, .95); }
     .ending-choices { display: grid; gap: 14px; }
     .ending-choices button { width: 100%; text-align: left; line-height: 1.6; }
-    .ending-screen { position: relative; width: min(940px, 100%); height: min(72vh, 570px); padding: 0; overflow: hidden; color: #f5ead7; background-position: center; background-size: cover; }
+    .ending-screen { position: relative; width: 100%; max-width: 100%; height: 72svh; max-height: calc(100svh - 24px); padding: 0; overflow: hidden; color: #f5ead7; background-position: center; background-size: cover; }
     .ending-one { background-image: linear-gradient(rgba(11, 10, 9, .44), rgba(11, 10, 9, .78)), url("images/end1.jpg"); }
     .ending-two { background-image: linear-gradient(rgba(11, 10, 9, .44), rgba(11, 10, 9, .78)), url("images/end2.jpg"); }
     .ending-copy { position: absolute; right: 8%; bottom: 18%; left: 8%; margin: 0; padding: 18px; text-align: left; background: rgba(24, 20, 17, .76); line-height: 1.9 !important; }
     .restart-button { position: absolute; bottom: 7%; left: 50%; transform: translateX(-50%); white-space: nowrap; }
     .prologue { position: absolute; z-index: 10; inset: 0; display: grid; place-items: center; padding: 24px; background: radial-gradient(circle at 50% 30%, rgba(112, 88, 62, .46), transparent 42%), rgba(17, 15, 13, .94); }
     .prologue[hidden] { display: none; }
-    .prologue-card { width: min(590px, 100%); padding: clamp(28px, 6vw, 56px); border: 1px solid rgba(222, 203, 169, .48); color: #e9dec8; text-align: center; background: rgba(58, 44, 34, .7); box-shadow: 0 18px 50px #000; }
+    .prologue-card { width: 100%; max-width: 100%; max-height: calc(100svh - 48px); padding: clamp(24px, 6vw, 56px); overflow-y: auto; border: 1px solid rgba(222, 203, 169, .48); color: #e9dec8; text-align: center; background: rgba(58, 44, 34, .7); box-shadow: 0 18px 50px #000; }
     .prologue-card h2 { margin: 0 0 22px; color: #f2e7d0; font-size: clamp(25px, 4vw, 38px); letter-spacing: .16em; }
     .prologue-card p { margin: 0 0 30px; text-align: left; line-height: 2; font-size: 17px; }
     .prologue-card button { padding: 12px 25px; border: 1px solid #d9bd80; cursor: pointer; color: #fff4dc; background: #672b2e; font: inherit; letter-spacing: .08em; }
 
     @media (max-width: 620px) {
-      .game-shell { min-height: 620px; }
+      .game-shell { min-height: 100svh; }
+      .game-header { top: 20px; }
+      .hint { right: 16px; bottom: 16px; left: 16px; text-align: center; }
+      .dialog { align-self: center; }
+      .computer-desktop, .ending-screen { height: 64svh; }
+      .ending-copy { right: 5%; bottom: 17%; left: 5%; font-size: 14px; }
+      .restart-button { bottom: 5%; }
       #photo { left: 12%; bottom: 190px; width: 120px; height: 154px; }
       #computer { right: 10%; bottom: 190px; width: 185px; height: 140px; }
       #computer::before { height: 92px; }
