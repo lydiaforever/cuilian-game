@@ -1,0 +1,523 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>翠莲去哪了｜解谜游戏</title>
+  <style>
+    :root {
+      --paper: #e8dfcc;
+      --ink: #2c2925;
+      --wine: #7c2930;
+      --shadow: rgba(23, 20, 16, .42);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      min-width: 320px;
+      min-height: 100vh;
+      margin: 0;
+      display: grid;
+      place-items: center;
+      overflow: hidden;
+      color: var(--ink);
+      background: #171513;
+      font-family: "Noto Serif SC", "Songti SC", STSong, serif;
+    }
+
+    .game-shell {
+      position: relative;
+      width: min(100vw, 1280px);
+      height: min(100vh, 760px);
+      min-height: 560px;
+      overflow: hidden;
+      background:
+        radial-gradient(circle at 70% 19%, rgba(255, 239, 186, .22), transparent 24%),
+        linear-gradient(180deg, #4a3d32 0 49%, #2c2925 49% 52%, #674a36 52%);
+      box-shadow: 0 0 60px #000;
+    }
+
+    .game-shell::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      opacity: .28;
+      background-image: repeating-linear-gradient(0deg, transparent 0 3px, rgba(0, 0, 0, .13) 4px);
+    }
+
+    .game-header {
+      position: absolute;
+      top: 28px;
+      left: clamp(22px, 5vw, 68px);
+      z-index: 2;
+    }
+
+    h1 { margin: 0; color: #f1e8d5; font-size: clamp(28px, 4vw, 48px); letter-spacing: .16em; }
+    .subtitle { margin: 8px 0 0; color: #c7b9a0; font-size: 14px; letter-spacing: .18em; }
+
+    .room-object {
+      position: absolute;
+      z-index: 1;
+      border: 0;
+      cursor: pointer;
+      color: #241e19;
+      font: inherit;
+      transition: transform .2s ease, filter .2s ease;
+    }
+
+    .room-object:hover:not(.is-locked) { transform: translateY(-7px) scale(1.025); filter: brightness(1.12); }
+    .room-object:focus-visible { outline: 3px solid #f7d67b; outline-offset: 6px; }
+    .room-object.is-locked { cursor: not-allowed; filter: saturate(.45) brightness(.7); }
+    .object-label { position: absolute; left: 50%; bottom: -35px; width: max-content; transform: translateX(-50%); color: #e7dcc4; font-size: 14px; letter-spacing: .08em; text-shadow: 0 2px 4px #000; }
+
+    /* 百天照 */
+    #photo {
+      bottom: 155px;
+      left: 19%;
+      width: 160px;
+      height: 204px;
+      padding: 10px;
+      transform: rotate(-5deg);
+      background: #ddd0b5;
+      box-shadow: 10px 13px 18px var(--shadow);
+    }
+    #photo::after { content: "百日留影"; display: grid; place-items: center; height: 100%; color: #8a6e50; font-size: 20px; background: linear-gradient(135deg, #8e765d, #c6ae83 58%, #776047); }
+    #photo:hover:not(.is-locked) { transform: rotate(-5deg) translateY(-7px) scale(1.025); }
+
+    /* 台式电脑 */
+    #computer {
+      right: 23%;
+      bottom: 132px;
+      width: 240px;
+      height: 174px;
+      padding: 13px 13px 28px;
+      border-radius: 5px 5px 0 0;
+      background: #cbc3b3;
+      box-shadow: 12px 16px 20px var(--shadow);
+    }
+    #computer::before { content: ""; display: block; height: 118px; border: 7px solid #4d514d; background: #1f2b29; box-shadow: inset 0 0 0 1px #7d8c75; }
+    #computer::after { content: ""; position: absolute; left: 36%; bottom: -22px; width: 68px; height: 22px; background: #a5a098; clip-path: polygon(37% 0, 63% 0, 80% 65%, 100% 65%, 100% 100%, 0 100%, 0 65%, 20% 65%); }
+
+    /* 旧手机 */
+    #phone {
+      right: 10%;
+      bottom: 102px;
+      width: 76px;
+      height: 146px;
+      padding: 12px 7px;
+      border: 5px solid #252525;
+      border-radius: 11px;
+      background: #3d3d3b;
+      box-shadow: 8px 12px 16px var(--shadow);
+    }
+    #phone::before { content: ""; display: block; height: 90px; background: #a4b7a5; }
+    #phone::after { content: "●  ●  ●"; position: absolute; bottom: 7px; left: 8px; font-size: 8px; letter-spacing: 3px; }
+
+    .hint { position: absolute; right: 28px; bottom: 24px; z-index: 2; margin: 0; color: #d7c8ae; font-size: 13px; opacity: .75; }
+
+    .modal[hidden] { display: none; }
+    .modal { position: absolute; z-index: 5; inset: 0; display: grid; place-items: center; padding: 24px; background: rgba(10, 9, 8, .63); }
+    .dialog { width: min(420px, 100%); padding: 30px; text-align: center; background: var(--paper); box-shadow: 0 15px 45px #000; }
+    .dialog h2 { margin: 0 0 12px; color: var(--wine); font-size: 22px; }
+    .dialog p { line-height: 1.7; }
+    .dialog button { padding: 9px 27px; border: 0; cursor: pointer; color: #fff9e9; background: var(--wine); font: inherit; }
+    .photo-frame { position: relative; width: min(100%, 310px); margin: 0 auto 15px; }
+    .baby-photo { display: block; width: 100%; border: 8px solid #f2e8d5; background: #b4a080; box-shadow: 3px 5px 10px rgba(0, 0, 0, .25); }
+    .photo-date { position: absolute; right: 13px; bottom: 10px; margin: 0; padding: 2px 5px; color: #4d392b; background: rgba(242, 232, 213, .72); font-size: 14px; letter-spacing: .08em; }
+    .password-form { display: grid; gap: 14px; }
+    .password-form input { width: 100%; padding: 11px 12px; border: 1px solid #8c7b65; color: var(--ink); background: #fffaf0; font: inherit; letter-spacing: .18em; text-align: center; }
+    .computer-desktop { position: relative; width: min(940px, 100%); height: min(72vh, 570px); padding: 0; overflow: hidden; background: #232523 url("images/computer.jpg") center / cover no-repeat; }
+    .folder-hotspot { position: absolute; inset: 0 auto 0 0; width: 50%; padding: 0 !important; border: 0; background: transparent !important; color: transparent !important; }
+    .folder-hotspot:focus-visible { outline: 3px solid #f7d67b; outline-offset: -6px; }
+    .chat-image { display: block; width: 100%; max-height: min(65vh, 580px); object-fit: contain; background: #eee7d9; }
+    .phone-lock-card { max-height: 84vh; padding: 0; overflow-y: auto; background: #171919; }
+    .phone-lock-image { display: block; width: min(100%, 330px); max-height: 42vh; margin: 0 auto; object-fit: cover; }
+    .phone-story { margin: 0; padding: 16px 18px; color: #171513; text-align: left; background: #fff; font-size: 16px; line-height: 1.75 !important; }
+    .phone-story-line { display: block; margin: 0; }
+    .phone-story-line + .phone-story-line { margin-top: 10px; }
+    .phone-lock-card .password-form { padding: 16px; background: #171919; }
+    .phone-lock-card .password-form input { background: rgba(255, 255, 255, .95); }
+    .ending-choices { display: grid; gap: 14px; }
+    .ending-choices button { width: 100%; text-align: left; line-height: 1.6; }
+    .ending-screen { position: relative; width: min(940px, 100%); height: min(72vh, 570px); padding: 0; overflow: hidden; color: #f5ead7; background-position: center; background-size: cover; }
+    .ending-one { background-image: linear-gradient(rgba(11, 10, 9, .44), rgba(11, 10, 9, .78)), url("images/end1.jpg"); }
+    .ending-two { background-image: linear-gradient(rgba(11, 10, 9, .44), rgba(11, 10, 9, .78)), url("images/end2.jpg"); }
+    .ending-copy { position: absolute; right: 8%; bottom: 18%; left: 8%; margin: 0; padding: 18px; text-align: left; background: rgba(24, 20, 17, .76); line-height: 1.9 !important; }
+    .restart-button { position: absolute; bottom: 7%; left: 50%; transform: translateX(-50%); white-space: nowrap; }
+    .prologue { position: absolute; z-index: 10; inset: 0; display: grid; place-items: center; padding: 24px; background: radial-gradient(circle at 50% 30%, rgba(112, 88, 62, .46), transparent 42%), rgba(17, 15, 13, .94); }
+    .prologue[hidden] { display: none; }
+    .prologue-card { width: min(590px, 100%); padding: clamp(28px, 6vw, 56px); border: 1px solid rgba(222, 203, 169, .48); color: #e9dec8; text-align: center; background: rgba(58, 44, 34, .7); box-shadow: 0 18px 50px #000; }
+    .prologue-card h2 { margin: 0 0 22px; color: #f2e7d0; font-size: clamp(25px, 4vw, 38px); letter-spacing: .16em; }
+    .prologue-card p { margin: 0 0 30px; text-align: left; line-height: 2; font-size: 17px; }
+    .prologue-card button { padding: 12px 25px; border: 1px solid #d9bd80; cursor: pointer; color: #fff4dc; background: #672b2e; font: inherit; letter-spacing: .08em; }
+
+    @media (max-width: 620px) {
+      .game-shell { min-height: 620px; }
+      #photo { left: 12%; bottom: 190px; width: 120px; height: 154px; }
+      #computer { right: 10%; bottom: 190px; width: 185px; height: 140px; }
+      #computer::before { height: 92px; }
+      #phone { right: 25%; bottom: 45px; }
+    }
+  </style>
+</head>
+<body>
+  <main class="game-shell" aria-label="翠莲去哪游戏房间">
+    <header class="game-header">
+      <h1>翠莲去哪了</h1>
+    </header>
+
+    <button id="photo" class="room-object" type="button" data-item="photo" aria-label="查看百天照"><span class="object-label">百天照</span></button>
+    <button id="computer" class="room-object is-locked" type="button" data-item="computer" aria-label="查看台式电脑"><span class="object-label">台式电脑</span></button>
+    <button id="phone" class="room-object is-locked" type="button" data-item="phone" aria-label="查看旧手机"><span class="object-label">旧手机</span></button>
+
+    <p class="hint">点击房间里的物品，寻找翠莲留下的线索。</p>
+
+    <section id="message-modal" class="modal" hidden role="dialog" aria-modal="true" aria-labelledby="message-title">
+      <div class="dialog">
+        <h2 id="message-title">提示</h2>
+        <div id="message-content"><p id="message-text"></p></div>
+        <button id="close-modal" type="button">知道了</button>
+      </div>
+    </section>
+
+    <section id="prologue" class="prologue" aria-label="游戏序幕">
+      <div class="prologue-card">
+        <h2>序幕</h2>
+        <p>你是云凤，翠莲的好朋友。接连好几天你都没有在村子里见到翠莲，心里十分挂念，十分担忧她的近况，想要弄清楚她去往了什么地方。于是你来到翠莲的家中寻找她。</p>
+        <button id="start-game" type="button">推开翠莲房间的大门</button>
+      </div>
+    </section>
+  </main>
+
+  <!-- 背景音乐：首次点击游戏画面后播放。 -->
+  <audio id="bgm-audio" src="audio/bgm.mp3" preload="metadata" loop></audio>
+
+  <script>
+    "use strict";
+
+    // 游戏唯一进度来源：后续剧情模块只读取或更新这里的状态。
+    const gameState = {
+      photoViewed: false,
+      photoCluesRead: false,
+      computerAvailable: false,
+      computerUnlocked: false,
+      chatViewed: false,
+      phoneUnlocked: false,
+      phonePasswordUnlocked: false,
+      motherChatViewed: false,
+      endingUnlocked: false
+    };
+
+    // 密码常量：后续对应的解锁界面直接引用这些值进行校验。
+    const PASSWORDS = Object.freeze({
+      computer: "19991123"
+    });
+
+    // 文件夹密码由电脑日历中的日期生成，避免在源码中预先写出答案。
+    const CALENDAR_CLUE = Object.freeze({ month: 5, day: 20 });
+    const CHAT_APPOINTMENT_DATE = Object.freeze({ month: 8, day: 30 });
+
+    const lockedMessage = "线索不足，暂时无法查看";
+    const modal = document.querySelector("#message-modal");
+    const messageText = document.querySelector("#message-text");
+    const messageContent = document.querySelector("#message-content");
+    const dialog = document.querySelector(".dialog");
+    const prologue = document.querySelector("#prologue");
+    const bgmAudio = document.querySelector("#bgm-audio");
+    let bgmStarted = false;
+    let afterModalClose = null;
+
+    function startBackgroundMusic() {
+      if (bgmStarted) return;
+      bgmStarted = true;
+      bgmAudio.play().catch(() => { bgmStarted = false; });
+    }
+
+    function resetDialog() {
+      dialog.classList.remove("computer-desktop", "phone-lock-card", "ending-screen", "ending-one", "ending-two");
+      modal.dataset.dismissible = "true";
+    }
+
+    function showMessage(message, title = "提示") {
+      const messageTitle = document.querySelector("#message-title");
+      const closeButton = document.querySelector("#close-modal");
+      afterModalClose = null;
+      resetDialog();
+      messageTitle.hidden = false;
+      messageTitle.textContent = title;
+      messageContent.replaceChildren(messageText);
+      messageText.textContent = message;
+      closeButton.hidden = false;
+      closeButton.textContent = "知道了";
+      modal.hidden = false;
+      closeButton.focus();
+    }
+
+    function closeMessage() {
+      modal.hidden = true;
+      resetDialog();
+      const callback = afterModalClose;
+      afterModalClose = null;
+      callback?.();
+    }
+
+    function showBabyPhoto() {
+      const messageTitle = document.querySelector("#message-title");
+      const closeButton = document.querySelector("#close-modal");
+      messageTitle.textContent = "百天照";
+      messageTitle.hidden = true;
+      resetDialog();
+      messageContent.innerHTML = `
+        <figure class="photo-frame">
+          <img class="baby-photo" src="images/baby.jpg" alt="孩子的百天照" />
+          <figcaption class="photo-date">2000.3.20</figcaption>
+        </figure>
+      `;
+      closeButton.hidden = true;
+      modal.hidden = false;
+      afterModalClose = () => {
+        gameState.photoViewed = true;
+        gameState.photoCluesRead = true;
+        gameState.computerAvailable = true;
+        refreshRoom();
+      };
+    }
+
+    function showComputerPassword() {
+      const messageTitle = document.querySelector("#message-title");
+      const closeButton = document.querySelector("#close-modal");
+      afterModalClose = null;
+      resetDialog();
+      messageTitle.hidden = false;
+      messageTitle.textContent = "台式电脑";
+      messageContent.innerHTML = `
+        <p>请输入8位开机密码。</p>
+        <form id="computer-password-form" class="password-form">
+          <input id="computer-password" type="password" inputmode="numeric" pattern="[0-9]{8}" maxlength="8" autocomplete="off" aria-label="8位开机密码" required />
+          <button type="submit">解锁</button>
+        </form>
+      `;
+      closeButton.hidden = false;
+      closeButton.textContent = "返回";
+      modal.hidden = false;
+      const passwordInput = document.querySelector("#computer-password");
+      passwordInput.focus();
+      document.querySelector("#computer-password-form").addEventListener("submit", (event) => {
+        event.preventDefault();
+        if (passwordInput.value !== PASSWORDS.computer) {
+          showMessage("密码不正确，请重新观察线索。");
+          return;
+        }
+        gameState.computerUnlocked = true;
+        showComputerDesktop();
+      });
+    }
+
+    function getFolderPassword() {
+      return String(CALENDAR_CLUE.month).padStart(2, "0") + String(CALENDAR_CLUE.day).padStart(2, "0");
+    }
+
+    function showComputerDesktop() {
+      const messageTitle = document.querySelector("#message-title");
+      const closeButton = document.querySelector("#close-modal");
+      afterModalClose = null;
+      dialog.classList.add("computer-desktop");
+      messageTitle.hidden = true;
+      messageContent.innerHTML = `
+        <button id="dachun-folder" class="folder-hotspot" type="button" aria-label="打开大春加密文件夹">大春</button>
+      `;
+      closeButton.hidden = false;
+      closeButton.textContent = "返回房间";
+      modal.hidden = false;
+      document.querySelector("#dachun-folder").addEventListener("click", showFolderPassword);
+    }
+
+    function showFolderPassword() {
+      const messageTitle = document.querySelector("#message-title");
+      const closeButton = document.querySelector("#close-modal");
+      resetDialog();
+      afterModalClose = null;
+      messageTitle.hidden = false;
+      messageTitle.textContent = "大春的加密文件夹";
+      messageContent.innerHTML = `
+        <p>请自行观察日历上的日期线索，推理四位密码。</p>
+        <form id="folder-password-form" class="password-form">
+          <input id="folder-password" type="password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="off" aria-label="4位文件夹密码" required />
+          <button type="submit">打开文件夹</button>
+        </form>
+      `;
+      closeButton.hidden = false;
+      closeButton.textContent = "返回";
+      const passwordInput = document.querySelector("#folder-password");
+      passwordInput.focus();
+      document.querySelector("#folder-password-form").addEventListener("submit", (event) => {
+        event.preventDefault();
+        if (passwordInput.value !== getFolderPassword()) {
+          showMessage("密码不正确，请重新观察线索。");
+          return;
+        }
+        showChatWindow();
+      });
+    }
+
+    function showChatWindow() {
+      const messageTitle = document.querySelector("#message-title");
+      const closeButton = document.querySelector("#close-modal");
+      resetDialog();
+      messageTitle.hidden = false;
+      messageTitle.textContent = "大春的聊天记录";
+      messageContent.innerHTML = `<img class="chat-image" src="images/pc_chat.jpg" alt="翠莲与大春的网恋聊天记录" />`;
+      closeButton.hidden = false;
+      closeButton.textContent = "我已看完";
+      modal.dataset.dismissible = "false";
+      afterModalClose = () => {
+        gameState.chatViewed = true;
+        gameState.phoneUnlocked = true;
+        refreshRoom();
+      };
+      closeButton.focus();
+    }
+
+    function getPhonePassword() {
+      return String(CHAT_APPOINTMENT_DATE.month).padStart(2, "0") + String(CHAT_APPOINTMENT_DATE.day).padStart(2, "0");
+    }
+
+    function showPhonePassword() {
+      const messageTitle = document.querySelector("#message-title");
+      const closeButton = document.querySelector("#close-modal");
+      afterModalClose = null;
+      dialog.classList.add("phone-lock-card");
+      messageTitle.hidden = true;
+      messageContent.innerHTML = `
+        <img class="phone-lock-image" src="images/phonelock.jpg" alt="旧手机锁屏壁纸" />
+        <div class="phone-story">
+          <p class="phone-story-line">旧手机就放在家里吧，我换了一个新手机，我要以最好的态度来见你。</p>
+          <p class="phone-story-line">请输入四位数字密码。</p>
+        </div>
+        <form id="phone-password-form" class="password-form">
+          <input id="phone-password" type="password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="off" aria-label="4位手机密码" required />
+          <button type="submit">解锁手机</button>
+        </form>
+      `;
+      closeButton.hidden = false;
+      closeButton.textContent = "返回";
+      modal.hidden = false;
+      const passwordInput = document.querySelector("#phone-password");
+      passwordInput.focus();
+      document.querySelector("#phone-password-form").addEventListener("submit", (event) => {
+        event.preventDefault();
+        if (passwordInput.value !== getPhonePassword()) {
+          showMessage("密码不正确，请重新回看之前的聊天记录。");
+          return;
+        }
+        gameState.phonePasswordUnlocked = true;
+        showPhoneChat();
+      });
+    }
+
+    function showPhoneChat() {
+      const messageTitle = document.querySelector("#message-title");
+      const closeButton = document.querySelector("#close-modal");
+      resetDialog();
+      messageTitle.hidden = false;
+      messageTitle.textContent = "母子聊天记录";
+      messageContent.innerHTML = `<img class="chat-image" src="images/phonechat.jpg" alt="翠莲与儿子春阳争吵的聊天记录" />`;
+      closeButton.hidden = false;
+      closeButton.textContent = "我已看完";
+      modal.dataset.dismissible = "false";
+      afterModalClose = () => {
+        gameState.motherChatViewed = true;
+        gameState.endingUnlocked = true;
+        showEndingChoices();
+      };
+      closeButton.focus();
+    }
+
+    function showEndingChoices() {
+      const messageTitle = document.querySelector("#message-title");
+      const closeButton = document.querySelector("#close-modal");
+      resetDialog();
+      afterModalClose = null;
+      messageTitle.hidden = false;
+      messageTitle.textContent = "最后的选择";
+      messageContent.innerHTML = `
+        <div class="ending-choices">
+          <button id="ending-one-choice" type="button">帮翠莲去举报</button>
+          <button id="ending-two-choice" type="button">隐瞒真相保全儿子</button>
+        </div>
+      `;
+      closeButton.hidden = true;
+      modal.dataset.dismissible = "false";
+      modal.hidden = false;
+      document.querySelector("#ending-one-choice").addEventListener("click", () => showEnding(1));
+      document.querySelector("#ending-two-choice").addEventListener("click", () => showEnding(2));
+    }
+
+    function showEnding(endingNumber) {
+      const messageTitle = document.querySelector("#message-title");
+      const closeButton = document.querySelector("#close-modal");
+      const endingText = endingNumber === 1
+        ? "我选择帮助翠莲拨通报警电话，春阳最终受到法律惩处。翠莲和儿子的关系彻底破裂，她长久陷入自责与悲伤当中。"
+        : "我劝说翠莲隐瞒这件事情，不去揭发春阳。翠莲内心十分煎熬，既害怕儿子日后犯下更大的过错，又难以割舍母子之间的亲情，此后一直活在纠结不安的情绪里。";
+      resetDialog();
+      dialog.classList.add("ending-screen", endingNumber === 1 ? "ending-one" : "ending-two");
+      afterModalClose = null;
+      messageTitle.hidden = true;
+      messageContent.innerHTML = `
+        <p class="ending-copy">${endingText}</p>
+        <button id="restart-game" class="restart-button" type="button">【重新开始游戏】</button>
+      `;
+      closeButton.hidden = true;
+      modal.dataset.dismissible = "false";
+      document.querySelector("#restart-game").addEventListener("click", restartGame);
+    }
+
+    function restartGame() {
+      Object.keys(gameState).forEach((key) => { gameState[key] = false; });
+      afterModalClose = null;
+      modal.hidden = true;
+      resetDialog();
+      refreshRoom();
+    }
+
+    function refreshRoom() {
+      document.querySelector("#computer").classList.toggle("is-locked", !gameState.computerAvailable);
+      document.querySelector("#phone").classList.toggle("is-locked", !gameState.phoneUnlocked);
+    }
+
+    function inspectItem(item) {
+      // 第一阶段占位：后续在这里挂载照片、电脑和手机的具体剧情界面。
+      if (item === "photo") {
+        showBabyPhoto();
+        return;
+      }
+
+      if (item === "computer") {
+        if (!gameState.computerAvailable) return showMessage(lockedMessage);
+        if (gameState.computerUnlocked) return showComputerDesktop();
+        showComputerPassword();
+        return;
+      }
+
+      if (item === "phone") {
+        if (!gameState.phoneUnlocked) return showMessage(lockedMessage);
+        if (gameState.phonePasswordUnlocked) return showPhoneChat();
+        showPhonePassword();
+      }
+    }
+
+    document.querySelectorAll(".room-object").forEach((element) => {
+      element.addEventListener("click", () => inspectItem(element.dataset.item));
+    });
+    document.querySelector(".game-shell").addEventListener("click", startBackgroundMusic);
+    document.querySelector("#start-game").addEventListener("click", () => { prologue.hidden = true; });
+    document.querySelector("#close-modal").addEventListener("click", closeMessage);
+    modal.addEventListener("click", (event) => { if (event.target === modal && modal.dataset.dismissible !== "false") closeMessage(); });
+    document.addEventListener("keydown", (event) => { if (event.key === "Escape" && !modal.hidden && modal.dataset.dismissible !== "false") closeMessage(); });
+
+    refreshRoom();
+  </script>
+</body>
+</html>
